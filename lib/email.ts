@@ -77,3 +77,33 @@ export async function sendWelcomeEmail({
     return { sent: false };
   }
 }
+
+// Alerta pro próprio Rafa quando algo essencial quebra em produção (ex: a
+// Supabase devolvendo erro em toda consulta). E-mail porque não depende da
+// Supabase pra funcionar — ao contrário de push notification, que lê a
+// tabela de inscrição no mesmo banco que pode estar fora do ar.
+export async function sendOpsAlertEmail({
+  subject,
+  message,
+}: {
+  subject: string;
+  message: string;
+}): Promise<{ sent: boolean }> {
+  const apiKey = process.env.RESEND_API_KEY;
+  const to = process.env.ALERT_EMAIL;
+  if (!apiKey || !to) return { sent: false };
+
+  try {
+    const resend = new Resend(apiKey);
+    const { error } = await resend.emails.send({
+      from: "Marchewski App <contato@marchewskiassessoria.com>",
+      to,
+      subject: `⚠️ ${subject}`,
+      html: `<p style="font-family: sans-serif; white-space: pre-wrap;">${message}</p>`,
+    });
+    if (error) return { sent: false };
+    return { sent: true };
+  } catch {
+    return { sent: false };
+  }
+}

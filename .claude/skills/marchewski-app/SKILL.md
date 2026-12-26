@@ -67,6 +67,15 @@ errar a suposição numa correção de UI custa um ciclo inteiro de
 deploy-esperar-verificar. Só siga direto sem perguntar quando o pedido aponta
 um elemento e uma ação inequívocos.
 
+## Erro "JWT issued at future" / tudo aparece vazio sem erro visível
+Se o app carregar normal mas tudo aparecer zerado ("Nenhum aluno cadastrado
+ainda", "0" em toda parte) e uma chamada direta à API Supabase devolver `401
+PGRST303 "JWT issued at future"`, **não é bug no código nem RLS** — é um
+problema de infraestrutura do projeto na Supabase, e o conserto é "Restart
+project" no dashboard deles. Ver `references/incidente-supabase-jwt.md` pro
+runbook completo (como confirmar, o que já foi descartado, passo a passo do
+restart).
+
 ## Tarefas e horário
 Sempre que o pedido envolver anotar/criar uma tarefa (não necessariamente
 código), escreva em português e inclua o horário — já é convenção nas suas

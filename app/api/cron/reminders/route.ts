@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requiredEnv } from "@/lib/env";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendPushToProfile } from "@/lib/sendPush";
+import { sendOpsAlertEmail } from "@/lib/email";
 import { formatTimeInBrazil } from "@/lib/date";
 
 // Chamada a cada minuto pelo pg_cron do Supabase (ver supabase/migration-agenda.sql).
@@ -43,6 +44,18 @@ export async function POST(request: NextRequest) {
     .limit(500);
 
   if (error) {
+    // Esse cron já roda a todo minuto, então dá pra usar ele mesmo como
+    // sentinela de "a Supabase tá respondendo com erro" (foi assim que o
+    // apagão de JWT de dez/2026 ficou 4 dias sem ninguém notar). Manda
+    // e-mail a cada 30 min enquanto o erro persistir, não a cada minuto —
+    // sem precisar guardar estado em lugar nenhum (o próprio banco pode
+    // estar fora do ar).
+    if (new Date().getMinutes() % 30 === 0) {
+      await sendOpsAlertEmail({
+        subject: "Falha no cron de lembretes (Supabase)",
+        message: `O cron de lembretes de aula falhou ao consultar a Supabase.\n\nErro: ${error.message}\n\nSe for "JWT issued at future" ou algo parecido, veja o runbook: Project Settings → Restart project no painel da Supabase costuma resolver.`,
+      });
+    }
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
