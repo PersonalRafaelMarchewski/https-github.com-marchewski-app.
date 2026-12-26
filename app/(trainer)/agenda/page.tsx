@@ -1,4 +1,5 @@
 import WeekAgenda from "@/components/WeekAgenda";
+import QueryErrorBanner from "@/components/QueryErrorBanner";
 import { createClient } from "@/lib/supabase/server";
 import { todayInBrazil } from "@/lib/date";
 
@@ -19,7 +20,7 @@ export default async function AgendaPage() {
   const inicioMesDate = `${monthKey}-01`;
   const fimMesDate = new Date(fimMes.getTime() - 86_400_000).toISOString().slice(0, 10);
 
-  const [{ data: sessions }, { data: reminders }] = await Promise.all([
+  const [{ data: sessions, error: sessionsError }, { data: reminders, error: remindersError }] = await Promise.all([
     supabase
       .from("training_sessions")
       .select(
@@ -39,6 +40,7 @@ export default async function AgendaPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold text-navy">Agenda</h1>
+      <QueryErrorBanner errors={[sessionsError, remindersError]} />
       <WeekAgenda
         initial={{
           monthKey,

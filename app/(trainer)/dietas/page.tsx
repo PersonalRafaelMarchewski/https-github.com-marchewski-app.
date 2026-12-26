@@ -5,12 +5,13 @@ import { getSignedAvatarUrl } from "@/lib/avatar";
 import Card from "@/components/Card";
 import Button from "@/components/Button";
 import DietasList from "@/components/DietasList";
+import QueryErrorBanner from "@/components/QueryErrorBanner";
 
 export default async function DietasPage() {
   const supabase = await createClient();
   const user = await getAuthUser();
 
-  const { data: students } = await supabase
+  const { data: students, error: studentsError } = await supabase
     .from("students")
     .select("id, profiles:profile_id (name, avatar_url)")
     .eq("trainer_id", user!.id)
@@ -19,13 +20,13 @@ export default async function DietasPage() {
 
   const studentIds = (students ?? []).map((s) => s.id);
 
-  const { data: plans } = studentIds.length
+  const { data: plans, error: plansError } = studentIds.length
     ? await supabase
         .from("diet_plans")
         .select("id, student_id, name, status")
         .in("student_id", studentIds)
         .order("created_at", { ascending: false })
-    : { data: [] as { id: string; student_id: string; name: string; status: string }[] };
+    : { data: [] as { id: string; student_id: string; name: string; status: string }[], error: null };
 
   // pega só o plano mais recente de cada aluno (a query já vem ordenada
   // por mais novo primeiro, então a primeira ocorrência é a que fica)
@@ -47,6 +48,8 @@ export default async function DietasPage() {
           </Button>
         </Link>
       </div>
+
+      <QueryErrorBanner errors={[studentsError, plansError]} />
 
       {!students || students.length === 0 ? (
         <Card className="text-center text-blue">Nenhum aluno ativo ainda.</Card>

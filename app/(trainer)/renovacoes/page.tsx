@@ -2,6 +2,7 @@ import Link from "next/link";
 import { KanbanSquare, AlertTriangle } from "lucide-react";
 import { createClient, getAuthUser } from "@/lib/supabase/server";
 import Card from "@/components/Card";
+import QueryErrorBanner from "@/components/QueryErrorBanner";
 import SnoozeRenewalButton from "@/components/SnoozeRenewalButton";
 import UnsnoozeRenewalButton from "@/components/UnsnoozeRenewalButton";
 import { todayInBrazil } from "@/lib/date";
@@ -21,7 +22,11 @@ export default async function RenovacoesPage() {
   const user = await getAuthUser();
   const hoje = todayInBrazil();
 
-  const [{ data: students }, { data: workouts }, { data: snoozes }] = await Promise.all([
+  const [
+    { data: students, error: studentsError },
+    { data: workouts, error: workoutsError },
+    { data: snoozes, error: snoozesError },
+  ] = await Promise.all([
     supabase
       .from("students")
       .select("id, service_type, profiles:profile_id (name)")
@@ -145,6 +150,8 @@ export default async function RenovacoesPage() {
         dias, o card entra na zona de alerta. Tudo automático: assim que você criar a ficha nova pro
         aluno, o card some sozinho dessas colunas.
       </p>
+
+      <QueryErrorBanner errors={[studentsError, workoutsError, snoozesError]} />
 
       {totalUrgente > 0 && (
         <div className="flex items-center gap-2 rounded-xl bg-[#B3261E]/10 px-4 py-2.5 text-sm font-medium text-[#B3261E]">

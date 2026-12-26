@@ -4,6 +4,7 @@ import type { Business } from "@/lib/financeCategories";
 import FinanceDashboard from "@/components/FinanceDashboard";
 import MonthlyPaymentsPanel from "@/components/MonthlyPaymentsPanel";
 import DueDatesPanel from "@/components/DueDatesPanel";
+import QueryErrorBanner from "@/components/QueryErrorBanner";
 
 function monthKey(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
@@ -80,8 +81,10 @@ export default async function FinancasPage({
   };
   // colunas de cobrança são novas — se alguma migração ainda não rodou, o
   // select acima falha; degrada em cascata (só is_payer → nada) em vez de
-  // derrubar a página
+  // derrubar a página. Só reporta erro de verdade se a 3ª tentativa também
+  // falhar (aí não é migração pendente, é outra coisa quebrada).
   let studentRows = studentsRes.data as any[] | null;
+  let studentsFinalError = studentsRes.error;
   if (!studentRows && studentsRes.error) {
     const retry1 = await supabase
       .from("students")
@@ -89,6 +92,7 @@ export default async function FinancasPage({
       .eq("trainer_id", user!.id)
       .eq("status", "active");
     studentRows = retry1.data as any[] | null;
+    studentsFinalError = retry1.error;
     if (!studentRows) {
       const retry2 = await supabase
         .from("students")
@@ -96,6 +100,7 @@ export default async function FinancasPage({
         .eq("trainer_id", user!.id)
         .eq("status", "active");
       studentRows = retry2.data as any[] | null;
+      studentsFinalError = retry2.error;
     }
   }
 
@@ -207,6 +212,9 @@ export default async function FinancasPage({
           📊 Relatório financeiro
         </Link>
       </div>
+      <QueryErrorBanner
+        errors={[entriesRes.error, paymentsRes.error, settingsRes.error, studentsFinalError, latePaymentsRes.error]}
+      />
       <div className="flex items-center gap-2">
         <Link
           href={`/financas?mes=${mesAnterior}`}
